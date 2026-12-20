@@ -6,7 +6,8 @@ import { STATUS } from '../js/model.js';
 import { makeXlsx } from './helpers.mjs';
 
 const real = { skip: !FIXTURE && 'FIXTURE_XLSX no definido (Excel real fuera del repositorio)' };
-const byName = (s, n) => s.pilots.find(p => p.name === n);
+// Sin nombres reales en el repositorio: se localiza a cada piloto por su fila del Excel.
+const row = (s, r) => s.pilots[r - 2];
 const col = (s, header) => s.pilotColumns.find(c => c.header === header);
 
 test('importa los 99 pilotos y las 13 personas ACU/ACA', real, async () => {
@@ -21,7 +22,8 @@ test('deduce el estado por el color de la fila', real, async () => {
   const s = await importWorkbook(readFixture());
   assert.equal(s.pilots.filter(p => p.status === STATUS.SIN_TITULOS).length, 7);
   assert.equal(s.pilots.filter(p => p.status === STATUS.BAJA).length, 1);
-  assert.equal(byName(s, 'José Luis\u00a0Roldán Murillo').status, STATUS.BAJA);
+  assert.equal(row(s, 65).status, STATUS.BAJA);
+  assert.equal(row(s, 34).status, STATUS.SIN_TITULOS);
 });
 
 test('lee fechas, textos y la lista de Habilitado STS', real, async () => {
@@ -30,7 +32,7 @@ test('lee fechas, textos y la lista de Habilitado STS', real, async () => {
   assert.deepEqual(first.values[col(s, 'Caducidad A1/A3').id], { t: 'd', v: '2026-03-24' });
   assert.deepEqual(first.values[col(s, 'Habilitado STS').id], { t: 's', v: 'SÍ' });
   assert.equal(first.unit, 'Unidad');
-  assert.deepEqual(byName(s, 'Antonio José Romero Castaño').values[col(s, 'Curso Matrice 350 RTK (ACRE)').id],
+  assert.deepEqual(row(s, 14).values[col(s, 'Curso Matrice 350 RTK (ACRE)').id],
     { t: 's', v: 'Pendiente certificado' });
 });
 
@@ -40,8 +42,9 @@ test('lee las notas sin el nombre del autor', real, async () => {
   const acuNotes = s.acu.reduce((n, p) => n + Object.keys(p.cellNotes).length + (p.nameNote ? 1 : 0), 0);
   assert.equal(pilotNotes, 17);
   assert.equal(acuNotes, 8);
-  assert.equal(byName(s, 'José Luis\u00a0Roldán Murillo').notes.name, 'Jubilado');
-  assert.equal(s.pilots[3].cellNotes[col(s, 'Caducidad STS').id], 'Solo STS01');
+  assert.equal(row(s, 65).notes.name, 'Jubilado');
+  assert.ok(!row(s, 65).notes.name.includes(s.meta.noteAuthor));
+  assert.equal(row(s, 5).cellNotes[col(s, 'Caducidad STS').id], 'Solo STS01');
   assert.ok(s.meta.noteAuthor.length > 0);
 });
 

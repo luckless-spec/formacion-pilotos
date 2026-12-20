@@ -43,7 +43,7 @@ export function makePilotColumn(header) {
 export function emptyState() {
   return {
     version: 1,
-    meta: { noteAuthor: '', acuTitle: '', acuSubtitle: '', logo: null, lastImport: null, lastExport: null, dirty: false },
+    meta: { noteAuthor: '', unitHeader: 'Columna1', acuTitle: '', acuSubtitle: '', logo: null, lastImport: null, lastExport: null, dirty: false },
     pilotColumns: PILOT_COLUMN_DEFAULTS.map(c => ({ id: newId(), ...c })),
     pilots: [],
     acuColumns: [{ id: newId(), header: ACU_COLUMN_DEFAULT }],

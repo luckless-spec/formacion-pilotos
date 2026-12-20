@@ -56,7 +56,7 @@ Cada punto tiene su test en la tarea que posee ese código.
 
 Reglas: hoja 1 = la llamada `Formación Pilotos UAS` (si no, la primera); encabezados contiguos desde A1; filas con nombre en A. Columna B = unidad. Tipo por encabezado: `/^Caducidad/i` → expiry, `/Habilitado STS/i` → choice, resto → date. Número → fecha (serial); texto → `{t:'s'}`. Estado por el relleno de la celda A (`fgColor rgb` FFFFFF00 / FFFF0000). Comentarios: texto sin el prefijo `Autor:` ni el salto inicial; autor → `meta.noteAuthor`. Hoja 2: título B1 → `acuTitle`, A2 → `acuSubtitle`, encabezados de formación en fila 4 desde B (no vacíos), personas desde fila 5 con nombre. Logo: primera imagen de la hoja 2.
 
-- [ ] Tests con `$FIXTURE_XLSX` (se saltan si falta): 99 pilotos, 13 ACU; 7 `sin_titulos`, 1 `baja`; 17 notas en pilotos y 8 en ACU; `values` del primer piloto C = `2026-03-24`; I de "Antonio José Romero Castaño" = `{t:'s', v:'Pendiente certificado'}`; nota A de la fila de "José Luis Roldán Murillo" = `Jubilado`; `acuColumns.length === 1`; logo presente.
+- [ ] Tests con `$FIXTURE_XLSX` (se saltan si falta): 99 pilotos, 13 ACU; 7 `sin_titulos`, 1 `baja`; 17 notas en pilotos y 8 en ACU; `values` del primer piloto C = `2026-03-24`; I de la fila 14 = `{t:'s', v:'Pendiente certificado'}`; nota A de la fila 65 = `Jubilado`; `acuColumns.length === 1`; logo presente.
 - [ ] Test sin fixture: un .xlsx que no es de formación → `NO_ES_FORMACION`.
 - [ ] FAIL → implementar → PASS → commit.
 

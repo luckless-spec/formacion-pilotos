@@ -204,6 +204,7 @@ export async function importWorkbook(arrayBuffer) {
   }
   if (!cols.some(c => c.col.kind === 'expiry')) throw new Error('NO_ES_FORMACION');
   state.pilotColumns = cols.map(c => c.col);
+  state.meta.unitHeader = text(get(ps.cells, 1, 1)) || 'Columna1';
 
   const pComments = await readComments(zip, ps.rels);
   const maxRow = Math.max(0, ...Array.from(ps.cells.keys()).map(k => Number(k.split(':')[0])));
