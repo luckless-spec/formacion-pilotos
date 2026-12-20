@@ -1,0 +1,17 @@
+{
+  "name": "Formación Pilotos UAS",
+  "short_name": "Pilotos UAS",
+  "description": "Control de la formación de los Pilotos a Distancia, con los datos guardados en el móvil.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F2F4EE",
+  "theme_color": "#1F3A2E",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
