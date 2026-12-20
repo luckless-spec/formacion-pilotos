@@ -11,7 +11,8 @@ envían a ningún sitio.
 
 ## Instalarla
 
-Abre la dirección de la app en el móvil y añádela a la pantalla de inicio:
+Abre <https://luckless-spec.github.io/formacion-pilotos/> en el móvil y añádela a la
+pantalla de inicio:
 
 - **iPhone (Safari):** botón Compartir, *Añadir a pantalla de inicio*. Ábrela siempre desde
   ese icono: así Safari no borra los datos aunque pases días sin usarla.
