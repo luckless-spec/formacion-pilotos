@@ -26,16 +26,30 @@ pantalla de inicio:
 
 ## Uso diario
 
-- **Pilotos:** arriba, cuántos tienen algún certificado caducado, cuántos caducan en 120 días
+- **Buscar:** escribe en el buscador de arriba parte del nombre o la patrulla, sin tildes y
+  en cualquier orden. Busca siempre entre todos los pilotos, también los de Baja y Sin
+  títulos, aunque tuvieras pulsado un contador o un filtro.
+- **Pilotos:** debajo, cuántos tienen algún certificado caducado, cuántos caducan en 120 días
   o menos y cuántos están al día (solo cuentan los que pueden volar). Toca un contador para
   ver solo esos pilotos.
 - Toca un piloto para ver su ficha. Toca cualquier formación para cambiar la fecha, escribir
   un texto en lugar de fecha o añadir una nota (sale como comentario en el Excel).
 - **Estado:** *Puede volar*, *Sin títulos* (se ha formado pero no ha mandado las
   titulaciones; fila amarilla en el Excel) o *Baja* (fila roja).
+- **Unidad de Drones:** en la ficha, toca *Patrulla* y elige Badajoz 1, 2 o 3, Cáceres 1, 2
+  o 3, Reserva o No pertenece. Se guarda en la columna B del Excel. Quien solo tiene
+  «Unidad» sale como *Unidad, falta la patrulla* hasta que le elijas una. El filtro
+  *Unidad de Drones* muestra a todos sus integrantes.
+- **Aviso de renovación:** *Avisado hoy* pone la fecha de hoy. Cuando ese piloto renueva y
+  todas las caducidades que tiene quedan al día (más de 120 días), la app quita sola la fecha
+  de aviso al guardar la última y te lo dice con un mensaje.
 - **+** añade un piloto al final de la tabla.
 - **Datos, Añadir formación** crea una formación nueva: en el Excel sale como una columna más
   al final de la tabla.
+
+Cuando hay una versión nueva de la app, el móvil la descarga la próxima vez que la abres con
+cobertura y la usa a partir de la siguiente. Si no ves los cambios, ciérrala del todo y vuelve
+a abrirla. Tus datos no se tocan.
 
 ## Llevar los cambios a la oficina
 

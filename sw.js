@@ -1,6 +1,6 @@
 // Service worker: guarda la app en el móvil para que funcione sin cobertura.
 // Al cambiar cualquier fichero de la app, sube VERSION para que el móvil la actualice.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `formacion-pilotos-${VERSION}`;
 const FILES = [
   './',
