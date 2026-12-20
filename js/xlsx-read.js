@@ -1,7 +1,7 @@
 // Lee el Excel de formación (.xlsx) y lo convierte en el estado de la app.
 import { serialToISO } from './dates.js';
 import {
-  STATUS, emptyState, makePilotColumn, newId, ACU_COLUMN_DEFAULT,
+  STATUS, emptyState, makePilotColumn, newId, ACU_COLUMN_DEFAULT, normalizeUnit,
 } from './model.js';
 
 export const PILOTS_SHEET = 'Formación Pilotos UAS';
@@ -215,7 +215,7 @@ export async function importWorkbook(arrayBuffer) {
     const p = {
       id: newId(),
       name: text(nameCell),
-      unit: text(get(ps.cells, r, 1)),
+      unit: normalizeUnit(text(get(ps.cells, r, 1))),
       status: fill === YELLOW ? STATUS.SIN_TITULOS : fill === RED ? STATUS.BAJA : STATUS.ACTIVO,
       notes: {},
       values: {},

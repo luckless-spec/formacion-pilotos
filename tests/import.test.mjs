@@ -80,3 +80,15 @@ test('importa un Excel mínimo sin hoja ACU ni estilos', async () => {
   assert.equal(s.acu.length, 0);
   assert.equal(s.acuColumns.length, 1);
 });
+
+test('al importar, «Reserva 1» pasa a «Reserva» y las patrullas a su grafía oficial', async () => {
+  const buf = await makeXlsx([{ name: 'Formación Pilotos UAS', rows: [
+    ['Nombre y apellidos', 'Columna1', 'Caducidad A1/A3'],
+    ['Uno', 'Reserva 1', null],
+    ['Dos', 'caceres 1', null],
+    ['Tres', 'Unidad', null],
+    ['Cuatro', null, null],
+  ] }]);
+  const s = await importWorkbook(buf);
+  assert.deepEqual(s.pilots.map(p => p.unit), ['Reserva', 'Cáceres 1', 'Unidad', '']);
+});

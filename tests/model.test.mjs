@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   STATUS, emptyState, addPilot, addPilotColumn, addAcuColumn, counts, PILOT_COLUMN_DEFAULTS,
   matchesQuery, PATROLS, patrolLabel, avisoColumn, clearAvisoIfRenewed,
+  normalizeUnit, patrolRank, compareNames, migrateState,
 } from '../js/model.js';
 
 function stateWithPilots() {
@@ -115,4 +116,35 @@ test('clearAvisoIfRenewed no borra sin fechas, con texto o sin aviso', () => {
   assert.ok(conTexto.p.values[conTexto.av.id]);
   const sinAviso = avisoCase(['2028-01-01'], null);
   assert.equal(clearAvisoIfRenewed(sinAviso.s, sinAviso.p, HOY), null);
+});
+
+test('normalizeUnit deja una sola Reserva y la grafía oficial de cada patrulla', () => {
+  for (const r of ['Reserva 1', 'Reserva 2', 'RESERVA', 'reserva1', ' Reserva ']) assert.equal(normalizeUnit(r), 'Reserva');
+  assert.equal(normalizeUnit('caceres 1'), 'Cáceres 1');
+  assert.equal(normalizeUnit('BADAJOZ 2 '), 'Badajoz 2');
+  assert.equal(normalizeUnit('Unidad'), 'Unidad');
+  assert.equal(normalizeUnit(' Otra cosa '), 'Otra cosa');
+  assert.equal(normalizeUnit(''), '');
+  assert.equal(normalizeUnit(undefined), '');
+});
+
+test('patrolRank sigue el orden de PATROLS y deja al final a quien no tiene patrulla', () => {
+  assert.equal(patrolRank('Badajoz 1'), 0);
+  assert.equal(patrolRank('Reserva'), 6);
+  assert.equal(patrolRank('Unidad'), 7);
+  assert.equal(patrolRank('Otra cosa'), 7);
+});
+
+test('compareNames ordena en español sin distinguir tildes ni mayúsculas', () => {
+  const names = ['Carla Al Día', 'bruno Próximo', 'Ana Caducada', 'Álvaro Primero', 'Zoe Nueva'];
+  assert.deepEqual(names.map(name => ({ name })).sort(compareNames).map(p => p.name),
+    ['Álvaro Primero', 'Ana Caducada', 'bruno Próximo', 'Carla Al Día', 'Zoe Nueva']);
+});
+
+test('migrateState normaliza la patrulla de los datos ya guardados', () => {
+  const s = emptyState();
+  addPilot(s, 'Uno').unit = 'Reserva 1';
+  addPilot(s, 'Dos').unit = 'Unidad';
+  assert.equal(migrateState(s), s);
+  assert.deepEqual(s.pilots.map(p => p.unit), ['Reserva', 'Unidad']);
 });

@@ -139,3 +139,26 @@ export function clearAvisoIfRenewed(state, pilot, today) {
   delete pilot.values[av.id];
   return old;
 }
+
+// Grafía oficial de la columna B: una sola «Reserva» y cada patrulla bien escrita.
+// Otros textos («Unidad») se conservan tal cual.
+export function normalizeUnit(unit) {
+  const u = String(unit ?? '').trim();
+  const f = fold(u).replace(/\s+/g, ' ');
+  if (/^reserva\s*\d*$/.test(f)) return 'Reserva';
+  return PATROLS.find(p => fold(p) === f) ?? u;
+}
+
+// Posición en el orden oficial de patrullas; quien no tiene una válida va al final.
+export function patrolRank(unit) {
+  const i = PATROLS.indexOf(String(unit ?? '').trim());
+  return i === -1 ? PATROLS.length : i;
+}
+
+export const compareNames = (a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
+
+// Ajustes a los datos ya guardados en el móvil por versiones anteriores de la app.
+export function migrateState(state) {
+  for (const p of state.pilots) p.unit = normalizeUnit(p.unit);
+  return state;
+}
