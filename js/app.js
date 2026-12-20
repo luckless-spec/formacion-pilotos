@@ -2,6 +2,7 @@
 import {
   STATUS, STS_CHOICES, emptyState, addPilot, addAcuPerson, addPilotColumn, addAcuColumn,
   pilotLevel, canFly, counts, fold, matchesQuery, PATROLS, patrolLabel, clearAvisoIfRenewed,
+  patrolRank, compareNames, migrateState,
 } from './model.js';
 import { todayISO, formatDate, expiryLevel, daysBetween } from './dates.js';
 import { loadState, saveState, requestPersistence } from './store.js';
@@ -12,8 +13,15 @@ const EXPORT_NAME = 'Control_formación_pilotos.xlsx';
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const TEORICO = 'SOLO TIENE TEÓRICO';
 
+const UDR_LOGO = 'icons/unidad-drones.png';
+const SORTS = [['excel', 'Como en el Excel'], ['alfabetico', 'Alfabético (A-Z)'], ['urgent', 'Más urgente primero']];
+const SORT_KEY = 'formacion-pilotos:orden';
+function savedSort() {
+  try { const v = localStorage.getItem(SORT_KEY); return SORTS.some(([k]) => k === v) ? v : 'excel'; } catch { return 'excel'; }
+}
+
 let state = null;
-const ui = { view: 'pilots', query: '', level: null, chip: 'todos', sort: 'excel', detail: null };
+const ui = { view: 'pilots', query: '', level: null, chip: 'todos', sort: savedSort(), detail: null };
 
 const $ = (sel) => document.querySelector(sel);
 const main = $('#main');
@@ -191,7 +199,7 @@ function pilotCard(p, today) {
       class: 'card', 'data-testid': 'pilot-card', dataset: { id: p.id, level, status: p.status },
       onclick: () => openDetail('pilot', p.id),
     },
-    h('div', { class: 'top' }, h('span', { class: 'who', text: p.name }), p.unit.trim() ? h('span', { class: 'unit', text: patrolLabel(p.unit) }) : null),
+    h('div', { class: 'top' }, h('span', { class: 'who', text: p.name }), p.unit.trim() ? h('span', { class: 'unit' }, h('img', { class: 'udr-logo', src: UDR_LOGO, alt: '', width: 28, height: 28 }), h('span', { text: patrolLabel(p.unit) })) : null),
     tags.length ? h('div', { class: 'tags' }, tags) : null,
     h('div', { class: 'pills' }, expiry.map((c) => {
       const info = pillInfo(p.values[c.id], today);
@@ -199,20 +207,44 @@ function pilotCard(p, today) {
     }))));
 }
 
-function renderPilotList(container, today) {
-  let list = state.pilots.filter(p => matches(p, today));
+function sortPilots(list, today) {
+  if (ui.sort === 'alfabetico') return [...list].sort(compareNames);
   if (ui.sort === 'urgent') {
-    list = list.map(p => ({ p, k: urgencyKey(p, today) }))
+    return list.map(p => ({ p, k: urgencyKey(p, today) }))
       .sort((a, b) => b.k.fly - a.k.fly || b.k.rank - a.k.rank || a.k.first.localeCompare(b.k.first))
       .map(x => x.p);
   }
+  return list;
+}
+
+// Filtro Unidad de Drones: un grupo por patrulla, en el orden oficial; sin patrulla, al final.
+function patrolGroups(list, today) {
+  const byRank = new Map();
+  for (const p of list) {
+    const r = patrolRank(p.unit);
+    if (!byRank.has(r)) byRank.set(r, []);
+    byRank.get(r).push(p);
+  }
+  return [...byRank.keys()].sort((a, b) => a - b).map(r => h('section', { class: 'patrol-group', 'data-testid': 'patrol-group' },
+    h('h3', {}, h('span', { class: 'name', text: r < PATROLS.length ? PATROLS[r] : 'Falta la patrulla' }),
+      h('span', { class: 'count', text: plural(byRank.get(r).length, 'piloto', 'pilotos') })),
+    h('ul', { class: 'cards' }, byRank.get(r).map(p => pilotCard(p, today)))));
+}
+
+function renderPilotList(container, today) {
+  const list = sortPilots(state.pilots.filter(p => matches(p, today)), today);
   const head = h('div', { class: 'list-head' },
     h('span', { text: list.length === state.pilots.length ? plural(list.length, 'piloto', 'pilotos') : `${list.length} de ${state.pilots.length}` }),
-    h('button', {
-      class: 'link',
-      onclick: () => { ui.sort = ui.sort === 'excel' ? 'urgent' : 'excel'; renderPilotList(container, today); },
-    }, ui.sort === 'excel' ? 'Ordenar: más urgente primero' : 'Ordenar: como en el Excel'));
-  const ul = h('ul', { class: 'cards' }, list.map(p => pilotCard(p, today)));
+    h('label', { class: 'sort' }, h('span', { text: 'Ordenar' }), h('select', {
+      'aria-label': 'Ordenar',
+      onchange: (e) => {
+        ui.sort = e.target.value;
+        try { localStorage.setItem(SORT_KEY, ui.sort); } catch { /* sin almacenamiento: solo esta vez */ }
+        renderPilotList(container, today);
+      },
+    }, SORTS.map(([v, label]) => h('option', { value: v, selected: ui.sort === v }, label)))));
+  const grouped = ui.chip === 'unidad' && !ui.query.trim();
+  const ul = grouped ? h('div', {}, patrolGroups(list, today)) : h('ul', { class: 'cards' }, list.map(p => pilotCard(p, today)));
   const empty = list.length ? null : h('div', { class: 'empty' }, h('p', { text: state.pilots.length ? 'Ningún piloto cumple estos filtros.' : 'Todavía no hay pilotos. Añade el primero con el botón +.' }));
   container.replaceChildren(head, ul, empty || '');
 }
@@ -282,7 +314,9 @@ function renderPilotDetail(p) {
   const seg = [[STATUS.ACTIVO, 'Puede volar'], [STATUS.SIN_TITULOS, 'Sin títulos'], [STATUS.BAJA, 'Baja']];
   const bar = h('div', { class: 'detail-bar' },
     h('button', { class: 'back', 'aria-label': 'Volver a la lista', onclick: closeDetail }, icon('back'), 'Pilotos'),
-    h('h2', { id: 'detail-title' }, h('button', { class: 'name-btn', 'aria-label': `Cambiar nombre de ${p.name}`, onclick: () => nameDialog(p, 'pilot') }, p.name)),
+    h('div', { class: 'detail-name' },
+      h('h2', { id: 'detail-title' }, h('button', { class: 'name-btn', 'aria-label': `Cambiar nombre de ${p.name}`, onclick: () => nameDialog(p, 'pilot') }, p.name)),
+      p.unit.trim() ? h('img', { class: 'udr-logo', src: UDR_LOGO, alt: 'Unidad de Drones', width: 52, height: 52 }) : null),
     p.notes.name ? h('p', { class: 'name-note', text: `Nota: ${p.notes.name}` }) : null,
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Estado' }, seg.map(([key, label]) => h('button', {
       'aria-pressed': String(p.status === key), dataset: { status: key },
@@ -662,6 +696,7 @@ sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); 
 (async () => {
   try {
     state = await loadState();
+    if (state) migrateState(state);
   } catch {
     state = null;
     toast('No se han podido leer los datos guardados en este móvil.', true);

@@ -1,6 +1,6 @@
 // Service worker: guarda la app en el móvil para que funcione sin cobertura.
 // Al cambiar cualquier fichero de la app, sube VERSION para que el móvil la actualice.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `formacion-pilotos-${VERSION}`;
 const FILES = [
   './',
@@ -22,6 +22,7 @@ const FILES = [
   'fonts/BarlowSemiCondensed-700.woff2',
   'icons/icon-192.png',
   'icons/apple-touch-icon.png',
+  'icons/unidad-drones.png',
 ];
 
 self.addEventListener('install', (e) => {

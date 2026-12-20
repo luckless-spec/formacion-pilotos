@@ -32,14 +32,18 @@ pantalla de inicio:
 - **Pilotos:** debajo, cuántos tienen algún certificado caducado, cuántos caducan en 120 días
   o menos y cuántos están al día (solo cuentan los que pueden volar). Toca un contador para
   ver solo esos pilotos.
+- **Ordenar:** encima de la lista elige *Como en el Excel*, *Alfabético (A-Z)* (por el nombre
+  tal como está escrito) o *Más urgente primero*. La app recuerda tu elección.
 - Toca un piloto para ver su ficha. Toca cualquier formación para cambiar la fecha, escribir
   un texto en lugar de fecha o añadir una nota (sale como comentario en el Excel).
 - **Estado:** *Puede volar*, *Sin títulos* (se ha formado pero no ha mandado las
   titulaciones; fila amarilla en el Excel) o *Baja* (fila roja).
 - **Unidad de Drones:** en la ficha, toca *Patrulla* y elige Badajoz 1, 2 o 3, Cáceres 1, 2
-  o 3, Reserva o No pertenece. Se guarda en la columna B del Excel. Quien solo tiene
-  «Unidad» sale como *Unidad, falta la patrulla* hasta que le elijas una. El filtro
-  *Unidad de Drones* muestra a todos sus integrantes.
+  o 3, Reserva o No pertenece. Se guarda en la columna B del Excel. Sus integrantes llevan el
+  logo de la Unidad en la lista y en la ficha. Solo hay una Reserva: «Reserva 1» o
+  «Reserva 2» del Excel pasan a «Reserva». Quien solo tiene «Unidad» sale como *Unidad, falta
+  la patrulla* hasta que le elijas una. El filtro *Unidad de Drones* los agrupa por patrulla,
+  de Badajoz 1 a Reserva; los que no tienen patrulla, al final.
 - **Aviso de renovación:** *Avisado hoy* pone la fecha de hoy. Cuando ese piloto renueva y
   todas las caducidades que tiene quedan al día (más de 120 días), la app quita sola la fecha
   de aviso al guardar la última y te lo dice con un mensaje.

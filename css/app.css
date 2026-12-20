@@ -108,6 +108,17 @@ main:focus { outline: none; }
 }
 .chip[aria-pressed="true"] { background: var(--encina); border-color: var(--encina); color: var(--papel); }
 .list-head { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 16px 4px; font-size: 14px; color: var(--gris); }
+.sort { display: inline-flex; align-items: center; gap: 6px; }
+.sort select {
+  border: 0; background: none; padding: 6px 0; min-height: 36px;
+  color: var(--encina); font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
+}
+.patrol-group h3 {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin: 18px 16px 8px; font-family: var(--cond); font-weight: 700; font-size: 20px;
+}
+.patrol-group:first-child h3 { margin-top: 8px; }
+.patrol-group h3 .count { font-family: inherit; font-weight: 500; font-size: 14px; color: var(--gris); }
 .link { border: 0; background: none; padding: 6px 0; color: var(--encina); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 /* Tarjeta de piloto */
@@ -125,7 +136,8 @@ main:focus { outline: none; }
 .card[data-status="baja"] .who { color: var(--gris); }
 .card .top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .who { font-family: var(--cond); font-weight: 600; font-size: 20px; line-height: 1.15; }
-.unit { flex: 0 1 auto; text-align: right; font-size: 14px; color: var(--gris); }
+.unit { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 6px; text-align: right; font-size: 14px; color: var(--gris); }
+.udr-logo { flex: none; width: 28px; height: 28px; border-radius: 50%; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .tag { font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
 .tag.sin_titulos { background: var(--ambar); color: var(--tinta); }
@@ -191,6 +203,9 @@ main:focus { outline: none; }
 }
 .back { border: 0; background: none; color: #C9D6CD; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px 0 0; font-weight: 600; font-size: 16px; }
 .back svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 2.4; fill: none; }
+.detail-name { display: flex; align-items: center; gap: 12px; }
+.detail-name h2 { flex: 1; }
+.detail-name .udr-logo { width: 52px; height: 52px; box-shadow: 0 0 0 2px var(--papel); }
 .detail-bar h2 { margin: 2px 0 0; font-family: var(--cond); font-weight: 700; font-size: 28px; line-height: 1.1; }
 .name-btn { border: 0; background: none; padding: 0; text-align: left; color: inherit; width: 100%; }
 .name-note { margin: 6px 0 0; font-size: 15px; color: #E9D98A; }

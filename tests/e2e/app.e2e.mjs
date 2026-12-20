@@ -230,6 +230,46 @@ test('al renovar todas las titulaciones se quita el aviso', async () => {
   await page.getByRole('searchbox').fill('');
 });
 
+test('ordena alfabéticamente y recuerda el orden', async () => {
+  await page.getByRole('button', { name: 'Añadir piloto' }).click();
+  await page.locator('dialog[open] input[name="name"]').fill('Álvaro Primero');
+  await page.locator('dialog[open]').getByRole('button', { name: 'Añadir' }).click();
+  await page.getByRole('heading', { name: 'Álvaro Primero' }).waitFor();
+  await page.getByRole('button', { name: 'Volver a la lista' }).click();
+  await page.getByRole('combobox', { name: 'Ordenar' }).selectOption({ label: 'Alfabético (A-Z)' });
+  assert.match(await cards().first().innerText(), /Álvaro Primero/);
+  await shot('09-alfabetico');
+  await page.reload();
+  await cards().first().waitFor();
+  assert.equal(await page.getByRole('combobox', { name: 'Ordenar' }).inputValue(), 'alfabetico');
+  assert.match(await cards().first().innerText(), /Álvaro Primero/);
+  await page.getByRole('combobox', { name: 'Ordenar' }).selectOption({ label: 'Como en el Excel' });
+  assert.match(await cards().last().innerText(), /Álvaro Primero/);
+});
+
+test('el filtro Unidad de Drones agrupa por patrulla y muestra el logo', async () => {
+  const logo = 'img.udr-logo';
+  await cards().filter({ hasText: 'Carla Al Día' }).click();
+  await page.getByRole('button', { name: /^Patrulla/ }).click();
+  await page.locator('dialog[open]').getByRole('radio', { name: 'Reserva' }).check();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Guardar' }).click();
+  await page.getByRole('button', { name: /^Patrulla/ }).filter({ hasText: 'Reserva' }).waitFor();
+  const fichaLogo = page.locator(`#detail ${logo}`);
+  assert.equal(await fichaLogo.getAttribute('alt'), 'Unidad de Drones');
+  assert.ok(await fichaLogo.evaluate(img => img.complete && img.naturalWidth > 0));
+  await shot('10-ficha-logo');
+  await page.getByRole('button', { name: 'Volver a la lista' }).click();
+  assert.equal(await cards().filter({ hasText: 'Bruno Próximo' }).locator(logo).count(), 0);
+  await page.getByRole('button', { name: 'Unidad de Drones', exact: true }).click();
+  const groups = page.locator('[data-testid="patrol-group"]');
+  assert.deepEqual(await groups.locator('h3 .name').allInnerTexts(), ['Badajoz 3', 'Cáceres 2', 'Reserva']);
+  assert.match(await groups.nth(1).innerText(), /Ana Caducada/);
+  const anaLogo = cards().filter({ hasText: 'Ana Caducada' }).locator(logo);
+  assert.ok(await anaLogo.evaluate(img => img.complete && img.naturalWidth > 0));
+  await shot('11-unidad-por-patrulla');
+  await page.getByRole('button', { name: 'Todos', exact: true }).click();
+});
+
 test('la pestaña ACU y ACA lista a sus personas', async () => {
   await page.getByRole('tab', { name: 'ACU y ACA' }).click();
   await page.getByText('Fermín ACU').waitFor();
