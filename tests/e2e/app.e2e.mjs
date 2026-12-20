@@ -147,6 +147,89 @@ test('importar con cambios sin exportar avisa de que se perderán', async () => 
   assert.match(lastDialog, /cambios sin exportar.*se perderán/);
 });
 
+test('el buscador encuentra a cualquier piloto aunque haya un grupo o filtro pulsado', async () => {
+  await page.getByRole('tab', { name: 'Pilotos' }).click();
+  await page.getByRole('button', { name: /Caducados/ }).click();
+  assert.equal(await cards().count(), 1);
+  await page.getByRole('searchbox').fill('carla');
+  await cards().filter({ hasText: 'Carla Al Día' }).waitFor();
+  assert.equal(await cards().count(), 1);
+  assert.equal(await page.getByRole('button', { name: /Caducados/ }).getAttribute('aria-pressed'), 'false');
+  await page.getByRole('searchbox').fill('diego');
+  await cards().filter({ hasText: 'Diego Baja' }).waitFor();
+  await page.getByRole('searchbox').fill('dia carla');
+  await cards().filter({ hasText: 'Carla Al Día' }).click();
+  await page.getByRole('heading', { name: 'Carla Al Día' }).waitFor();
+  await page.getByRole('button', { name: 'Volver a la lista' }).click();
+  await page.getByRole('button', { name: 'Sin títulos', exact: true }).click();
+  assert.equal(await page.getByRole('searchbox').inputValue(), '');
+  assert.equal(await cards().count(), 1);
+  assert.match(await cards().first().innerText(), /Eva Sin Títulos/);
+  await page.getByRole('button', { name: 'Todos', exact: true }).click();
+});
+
+test('elige la patrulla de la Unidad de Drones', async () => {
+  const patrulla = () => page.getByRole('button', { name: /^Patrulla/ });
+  await cards().filter({ hasText: 'Ana Caducada' }).click();
+  assert.match(await patrulla().innerText(), /Unidad, falta la patrulla/);
+  await patrulla().click();
+  const dlg = page.locator('dialog[open]');
+  assert.ok(await dlg.getByRole('radio', { name: 'Unidad, falta la patrulla' }).isChecked());
+  // Elegir patrulla no debe abrir el teclado del móvil: el foco no va a la nota.
+  assert.notEqual(await page.evaluate(() => document.activeElement.tagName), 'TEXTAREA');
+  await shot('07-patrulla');
+  await dlg.getByRole('radio', { name: 'Cáceres 2' }).check();
+  await dlg.getByRole('button', { name: 'Guardar' }).click();
+  await patrulla().filter({ hasText: 'Cáceres 2' }).waitFor();
+  await page.getByRole('button', { name: 'Volver a la lista' }).click();
+  assert.match(await cards().filter({ hasText: 'Ana Caducada' }).innerText(), /Cáceres 2/);
+  await page.getByRole('button', { name: 'Unidad de Drones', exact: true }).click();
+  assert.equal(await cards().count(), 1);
+  await page.getByRole('button', { name: 'Todos', exact: true }).click();
+  await page.getByRole('button', { name: 'Añadir piloto' }).click();
+  await page.locator('dialog[open] input[name="name"]').fill('Pablo Nuevo');
+  await page.locator('dialog[open] select[name="unit"]').selectOption('Badajoz 3');
+  await page.locator('dialog[open]').getByRole('button', { name: 'Añadir' }).click();
+  await page.getByRole('heading', { name: 'Pablo Nuevo' }).waitFor();
+  await patrulla().filter({ hasText: 'Badajoz 3' }).waitFor();
+  await page.getByRole('button', { name: 'Volver a la lista' }).click();
+  await page.getByRole('tab', { name: 'Datos' }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Exportar Excel' }).click(),
+  ]);
+  const file = path.join(OUT, 'patrullas.xlsx');
+  await download.saveAs(file);
+  const buf = fs.readFileSync(file);
+  const s = await importWorkbook(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+  assert.equal(s.pilots.find(p => p.name === 'Ana Caducada').unit, 'Cáceres 2');
+  assert.equal(s.pilots.find(p => p.name === 'Pablo Nuevo').unit, 'Badajoz 3');
+  await page.getByRole('tab', { name: 'Pilotos' }).click();
+});
+
+test('al renovar todas las titulaciones se quita el aviso', async () => {
+  const setDate = async (label, iso) => {
+    await page.getByRole('button', { name: new RegExp(label) }).click();
+    await page.locator('dialog[open] input[type="date"]').fill(iso);
+    await page.locator('dialog[open]').getByRole('button', { name: 'Guardar' }).click();
+    await page.getByRole('button', { name: new RegExp(label) }).filter({ hasText: formatDate(iso) }).waitFor();
+  };
+  const aviso = () => page.getByRole('button', { name: /Avisado para que renueve/ });
+  await page.getByRole('searchbox').fill('bruno');
+  await cards().filter({ hasText: 'Bruno Próximo' }).click();
+  await setDate('Caducidad A2', shift(today, 20));
+  await page.getByRole('button', { name: 'Avisado hoy' }).click();
+  await aviso().filter({ hasText: formatDate(today) }).waitFor();
+  await setDate('Caducidad A1/A3', shift(today, 400));
+  assert.match(await aviso().innerText(), new RegExp(formatDate(today)));
+  await setDate('Caducidad A2', shift(today, 500));
+  await page.getByRole('alert').filter({ hasText: 'se ha quitado el aviso' }).waitFor();
+  assert.match(await aviso().innerText(), /Sin fecha/);
+  await shot('08-aviso-quitado');
+  await page.getByRole('button', { name: 'Volver a la lista' }).click();
+  await page.getByRole('searchbox').fill('');
+});
+
 test('la pestaña ACU y ACA lista a sus personas', async () => {
   await page.getByRole('tab', { name: 'ACU y ACA' }).click();
   await page.getByText('Fermín ACU').waitFor();

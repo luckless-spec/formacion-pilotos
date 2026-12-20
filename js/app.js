@@ -1,7 +1,7 @@
 // Interfaz de la app. Todo dato del Excel se pinta con textContent (nunca como HTML).
 import {
   STATUS, STS_CHOICES, emptyState, addPilot, addAcuPerson, addPilotColumn, addAcuColumn,
-  pilotLevel, canFly, counts,
+  pilotLevel, canFly, counts, fold, matchesQuery, PATROLS, patrolLabel, clearAvisoIfRenewed,
 } from './model.js';
 import { todayISO, formatDate, expiryLevel, daysBetween } from './dates.js';
 import { loadState, saveState, requestPersistence } from './store.js';
@@ -11,7 +11,6 @@ import { exportWorkbook } from './xlsx-write.js';
 const EXPORT_NAME = 'Control_formación_pilotos.xlsx';
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const TEORICO = 'SOLO TIENE TEÓRICO';
-const UNIT_SUGGESTIONS = ['Unidad', 'Reserva 1', 'Reserva 2'];
 
 let state = null;
 const ui = { view: 'pilots', query: '', level: null, chip: 'todos', sort: 'excel', detail: null };
@@ -51,7 +50,6 @@ function icon(name) {
   return t.content.firstChild;
 }
 
-const fold = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u00a0/g, ' ').toLowerCase();
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const fmtDateTime = (iso) => {
   const d = new Date(iso);
@@ -161,7 +159,7 @@ function renderEmpty() {
 
 // ---------- pilotos ----------
 function matches(p, today) {
-  if (ui.query && !fold(`${p.name} ${p.unit}`).includes(fold(ui.query))) return false;
+  if (ui.query.trim()) return matchesQuery(p, ui.query);
   if (ui.level && !(canFly(p) && pilotLevel(state, p, today) === ui.level)) return false;
   switch (ui.chip) {
     case 'unidad': return p.unit.trim() !== '';
@@ -193,7 +191,7 @@ function pilotCard(p, today) {
       class: 'card', 'data-testid': 'pilot-card', dataset: { id: p.id, level, status: p.status },
       onclick: () => openDetail('pilot', p.id),
     },
-    h('div', { class: 'top' }, h('span', { class: 'who', text: p.name }), p.unit ? h('span', { class: 'unit', text: p.unit }) : null),
+    h('div', { class: 'top' }, h('span', { class: 'who', text: p.name }), p.unit.trim() ? h('span', { class: 'unit', text: patrolLabel(p.unit) }) : null),
     tags.length ? h('div', { class: 'tags' }, tags) : null,
     h('div', { class: 'pills' }, expiry.map((c) => {
       const info = pillInfo(p.values[c.id], today);
@@ -225,9 +223,23 @@ function renderPilots() {
   $('#subtitle').textContent = `${plural(state.pilots.length, 'piloto', 'pilotos')}, ${flying} pueden volar`;
   const c = counts(state, today);
   const listBox = h('div', {});
+  main.append(h('div', { class: 'searchbar' }, h('input', {
+    class: 'search', type: 'search', placeholder: 'Buscar piloto o patrulla', 'aria-label': 'Buscar piloto', value: ui.query,
+    oninput: (e) => {
+      ui.query = e.target.value;
+      if (ui.query.trim() && (ui.level || ui.chip !== 'todos')) {
+        // Buscar siempre es entre todos: se sueltan el grupo y el filtro pulsados.
+        ui.level = null;
+        ui.chip = 'todos';
+        main.querySelectorAll('.status [aria-pressed], .chips [aria-pressed]')
+          .forEach(b => b.setAttribute('aria-pressed', String(b.dataset.chip === 'todos')));
+      }
+      renderPilotList(listBox, today);
+    },
+  })));
   const levelBtn = (level, label, cls) => h('button', {
     class: cls, 'aria-pressed': String(ui.level === level), 'data-count': c[level],
-    onclick: () => { ui.level = ui.level === level ? null : level; render(); },
+    onclick: () => { ui.level = ui.level === level ? null : level; ui.query = ''; render(); },
   }, h('strong', { text: c[level] }), h('span', { text: label }));
   main.append(h('div', { class: 'status' },
     levelBtn('expired', 'Caducados', 's-expired'),
@@ -238,15 +250,11 @@ function renderPilots() {
       h('p', { text: `Hay cambios sin exportar desde el ${formatDate((state.meta.dirtySince || new Date().toISOString()).slice(0, 10))}.` }),
       h('button', { class: 'btn small primary', onclick: doExport }, 'Exportar')));
   }
-  const chips = [['todos', 'Todos'], ['unidad', 'Unidad y reserva'], ['teorico', 'STS solo teórico'], [STATUS.SIN_TITULOS, 'Sin títulos'], [STATUS.BAJA, 'Baja']];
+  const chips = [['todos', 'Todos'], ['unidad', 'Unidad de Drones'], ['teorico', 'STS solo teórico'], [STATUS.SIN_TITULOS, 'Sin títulos'], [STATUS.BAJA, 'Baja']];
   main.append(h('div', { class: 'tools' },
-    h('input', {
-      class: 'search', type: 'search', placeholder: 'Buscar por nombre', 'aria-label': 'Buscar piloto', value: ui.query,
-      oninput: (e) => { ui.query = e.target.value; renderPilotList(listBox, today); },
-    }),
     h('div', { class: 'chips', role: 'group', 'aria-label': 'Filtros' }, chips.map(([key, label]) => h('button', {
-      class: 'chip', 'aria-pressed': String(ui.chip === key),
-      onclick: () => { ui.chip = key; render(); },
+      class: 'chip', 'aria-pressed': String(ui.chip === key), dataset: { chip: key },
+      onclick: () => { ui.chip = key; ui.query = ''; render(); },
     }, label)))));
   main.append(listBox);
   renderPilotList(listBox, today);
@@ -301,8 +309,8 @@ function renderPilotDetail(p) {
   });
 
   detailEl.replaceChildren(bar,
-    h('div', { class: 'group' }, h('h3', { text: 'Unidad' }), h('div', { class: 'rows' },
-      fieldRow('Unidad o reserva', p.unit ? { t: 's', v: p.unit } : null, { display: p.unit || 'Sin indicar', note: p.notes.unit, onclick: () => unitDialog(p) }))),
+    h('div', { class: 'group' }, h('h3', { text: 'Unidad de Drones' }), h('div', { class: 'rows' },
+      fieldRow('Patrulla', p.unit.trim() ? { t: 's', v: p.unit } : null, { display: patrolLabel(p.unit), note: p.notes.unit, onclick: () => patrolDialog(p) }))),
     groups.cert.length ? h('div', { class: 'group' }, h('h3', { text: 'Certificados' }), h('div', { class: 'rows' }, groups.cert.map(row))) : null,
     followRows.length ? h('div', { class: 'group' }, h('h3', { text: 'Seguimiento' }), h('div', { class: 'rows' }, followRows)) : null,
     groups.courses.length ? h('div', { class: 'group' }, h('h3', { text: 'Cursos' }), h('div', { class: 'rows' }, groups.courses.map(row))) : null,
@@ -379,7 +387,9 @@ function openSheet(title, subtitle, body, onSave, extraActions = []) {
   });
   sheet.replaceChildren(form);
   sheet.showModal();
-  const first = form.querySelector('input:not([type="checkbox"]):not([type="radio"]), textarea');
+  // Con opciones para elegir, el foco va a la marcada: así el móvil no saca el teclado.
+  const first = form.querySelector('input[type="radio"]:checked')
+    || form.querySelector('input:not([type="checkbox"]):not([type="radio"]), textarea');
   if (first && !first.closest('[hidden]')) first.focus();
 }
 
@@ -430,14 +440,28 @@ function fieldDialog(p, col) {
     const v = read(form);
     if (v) p.values[col.id] = v; else delete p.values[col.id];
     setNote(notes, col.id, readNote(form));
+    const cleared = col.kind === 'expiry' ? clearAvisoIfRenewed(state, p, todayISO()) : null;
     await commit();
+    avisoClearedToast(cleared);
     return null;
   };
   const clear = h('button', {
     class: 'btn danger', type: 'button',
-    onclick: async () => { delete p.values[col.id]; sheet.close(); await commit(); },
+    onclick: async () => {
+      delete p.values[col.id];
+      const cleared = col.kind === 'expiry' ? clearAvisoIfRenewed(state, p, todayISO()) : null;
+      sheet.close();
+      await commit();
+      avisoClearedToast(cleared);
+    },
   }, 'Vaciar');
   openSheet(col.header, p.name, h('div', { style: 'display:grid;gap:14px' }, body, noteField(notes[col.id])), save, [clear]);
+}
+
+function avisoClearedToast(cleared) {
+  if (!cleared) return;
+  const when = cleared.t === 'd' ? `del ${formatDate(cleared.v)}` : `(«${cleared.v}»)`;
+  toast(`Todas sus titulaciones están al día: se ha quitado el aviso ${when}.`);
 }
 
 function nameDialog(p, kind) {
@@ -454,16 +478,16 @@ function nameDialog(p, kind) {
   });
 }
 
-function unitList() {
-  const all = new Set([...UNIT_SUGGESTIONS, ...state.pilots.map(p => p.unit).filter(Boolean)]);
-  return h('datalist', { id: 'units' }, [...all].map(u => h('option', { value: u })));
-}
-
-function unitDialog(p) {
-  openSheet('Unidad o reserva', p.name, h('div', { style: 'display:grid;gap:14px' },
-    h('label', { class: 'field' }, h('span', { text: 'Unidad (columna «Columna1» del Excel)' }), h('input', { name: 'unit', value: p.unit, list: 'units', autocomplete: 'off' })),
-    unitList(), noteField(p.notes.unit)), async (form) => {
-    p.unit = form.elements.unit.value.trim();
+function patrolDialog(p) {
+  const current = p.unit.trim();
+  const options = ['', ...PATROLS];
+  // Un valor antiguo del Excel («Unidad», «Reserva 1»…) se ofrece tal cual para no perderlo.
+  if (current && !PATROLS.includes(current)) options.splice(1, 0, current);
+  openSheet('Unidad de Drones', p.name, h('div', { style: 'display:grid;gap:14px' },
+    h('div', { class: 'choices', role: 'radiogroup', 'aria-label': 'Patrulla' }, options.map(o => h('label', { class: 'choice' },
+      h('input', { type: 'radio', name: 'unit', value: o, checked: current === o }), patrolLabel(o)))),
+    noteField(p.notes.unit)), async (form) => {
+    p.unit = form.elements.unit.value;
     setNote(p.notes, 'unit', readNote(form));
     await commit();
     return null;
@@ -475,7 +499,7 @@ function newPilotDialog() {
     const name = form.elements.name.value.trim();
     if (!name) return 'Escribe el nombre del piloto.';
     const p = addPilot(state, name);
-    p.unit = form.elements.unit.value.trim();
+    p.unit = form.elements.unit.value;
     await commit();
     openDetail('pilot', p.id);
     return null;
@@ -483,8 +507,8 @@ function newPilotDialog() {
   save.label = 'Añadir';
   openSheet('Nuevo piloto', 'Se añade al final de la tabla, como en el Excel.', h('div', { style: 'display:grid;gap:14px' },
     h('label', { class: 'field' }, h('span', { text: 'Nombre y apellidos' }), h('input', { name: 'name', autocomplete: 'off', required: true })),
-    h('label', { class: 'field' }, h('span', { text: 'Unidad o reserva (opcional)' }), h('input', { name: 'unit', list: 'units', autocomplete: 'off' })),
-    unitList()), save);
+    h('label', { class: 'field' }, h('span', { text: 'Patrulla de la Unidad de Drones' }),
+      h('select', { name: 'unit' }, ['', ...PATROLS].map(o => h('option', { value: o }, patrolLabel(o)))))), save);
 }
 
 function newAcuDialog() {

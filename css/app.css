@@ -57,6 +57,10 @@ button { cursor: pointer; }
 main { padding: 0 0 96px; }
 main:focus { outline: none; }
 
+/* Buscador: lo primero de la lista, sobre la banda verde */
+.searchbar { background: var(--encina); padding: 2px 12px 12px; }
+.searchbar .search { border-color: transparent; }
+
 /* Panel de estado: contadores que también filtran */
 .status {
   display: grid; grid-template-columns: repeat(3, 1fr);
@@ -121,7 +125,7 @@ main:focus { outline: none; }
 .card[data-status="baja"] .who { color: var(--gris); }
 .card .top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .who { font-family: var(--cond); font-weight: 600; font-size: 20px; line-height: 1.15; }
-.unit { flex: none; font-size: 14px; color: var(--gris); }
+.unit { flex: 0 1 auto; text-align: right; font-size: 14px; color: var(--gris); }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .tag { font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
 .tag.sin_titulos { background: var(--ambar); color: var(--tinta); }
