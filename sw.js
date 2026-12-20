@@ -1,6 +1,6 @@
 // Service worker: guarda la app en el móvil para que funcione sin cobertura.
 // Al cambiar cualquier fichero de la app, sube VERSION para que el móvil la actualice.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = `formacion-pilotos-${VERSION}`;
 const FILES = [
   './',
@@ -26,7 +26,11 @@ const FILES = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' pide cada fichero al servidor: si no, el navegador podría dar la copia
+  // antigua de su caché HTTP y la versión nueva quedaría guardada con ficheros viejos.
+  e.waitUntil(caches.open(CACHE)
+    .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
