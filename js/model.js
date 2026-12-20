@@ -102,3 +102,40 @@ export function counts(state, today) {
   }
   return out;
 }
+
+// ---------- búsqueda ----------
+// Sin tildes ni mayúsculas, para comparar textos escritos en el móvil.
+export const fold = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u00a0/g, ' ').toLowerCase();
+
+// Cada palabra buscada tiene que aparecer en el nombre o en la patrulla, en cualquier orden.
+export function matchesQuery(pilot, query) {
+  const hay = fold(`${pilot.name} ${pilot.unit}`);
+  return fold(query).split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+}
+
+// ---------- Unidad de Drones (columna B del Excel) ----------
+export const PATROLS = ['Badajoz 1', 'Badajoz 2', 'Badajoz 3', 'Cáceres 1', 'Cáceres 2', 'Cáceres 3', 'Reserva'];
+
+export function patrolLabel(unit) {
+  const u = String(unit ?? '').trim();
+  if (!u) return 'No pertenece';
+  if (fold(u) === 'unidad') return 'Unidad, falta la patrulla';
+  return u;
+}
+
+// ---------- aviso de renovación ----------
+export function avisoColumn(state) {
+  return state.pilotColumns.find(c => c.kind !== 'choice' && /avisado/i.test(c.header));
+}
+
+// Si el piloto tiene aviso y todas las caducidades que tiene con fecha están al día,
+// borra la fecha de aviso (la nota se queda) y devuelve el valor borrado; si no, null.
+export function clearAvisoIfRenewed(state, pilot, today) {
+  const av = avisoColumn(state);
+  if (!av || !pilot.values[av.id]) return null;
+  const vals = state.pilotColumns.filter(c => c.kind === 'expiry').map(c => pilot.values[c.id]).filter(Boolean);
+  if (!vals.length || vals.some(v => v.t !== 'd' || expiryLevel(v.v, today) !== 'ok')) return null;
+  const old = pilot.values[av.id];
+  delete pilot.values[av.id];
+  return old;
+}
