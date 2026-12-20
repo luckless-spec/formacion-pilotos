@@ -18,6 +18,7 @@ const PORT = 8765;
 const URL = `http://localhost:${PORT}/`;
 const today = todayISO();
 let server; let browser; let context; let page;
+let lastDialog = '';
 
 const shot = (name) => page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: false });
 const counter = async (label) => Number((await page.getByRole('button', { name: new RegExp(label) }).first().getAttribute('data-count')));
@@ -33,7 +34,7 @@ before(async () => {
   context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, acceptDownloads: true, locale: 'es-ES' });
   page = await context.newPage();
   page.setDefaultTimeout(8000);
-  page.on('dialog', d => d.accept());
+  page.on('dialog', (d) => { lastDialog = d.message(); d.accept(); });
   page.on('pageerror', e => { throw e; });
 });
 
@@ -133,6 +134,17 @@ test('importar un archivo no válido avisa y no toca los datos', async () => {
   await page.getByRole('alert').filter({ hasText: 'no es un Excel' }).waitFor();
   await page.getByRole('tab', { name: 'Pilotos' }).click();
   assert.equal(await cards().count(), 6);
+});
+
+test('importar con cambios sin exportar avisa de que se perderán', async () => {
+  await cards().filter({ hasText: 'Zoe Nueva' }).click();
+  await page.getByRole('button', { name: 'Avisado hoy' }).click();
+  await page.getByRole('button', { name: 'Volver a la lista' }).click();
+  await page.getByText('Hay cambios sin exportar').waitFor();
+  await page.getByRole('tab', { name: 'Datos' }).click();
+  await page.locator('#file-import').setInputFiles(path.join(OUT, 'sintetico.xlsx'));
+  await page.getByRole('alert').filter({ hasText: 'Excel importado' }).waitFor();
+  assert.match(lastDialog, /cambios sin exportar.*se perderán/);
 });
 
 test('la pestaña ACU y ACA lista a sus personas', async () => {

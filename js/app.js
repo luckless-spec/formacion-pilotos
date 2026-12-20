@@ -558,8 +558,11 @@ async function doExport() {
 
 async function doImport(file) {
   if (!file) return;
-  if (state && (state.pilots.length || state.acu.length)
-    && !window.confirm(`Esto sustituye los ${state.pilots.length} pilotos y ${state.acu.length} personas ACU/ACA de la app por los del Excel. ¿Continuar?`)) return;
+  if (state && (state.pilots.length || state.acu.length)) {
+    const lost = state.meta.dirty ? ' Tienes cambios sin exportar: se perderán.' : '';
+    const ok = window.confirm(`Esto sustituye los ${state.pilots.length} pilotos y ${state.acu.length} personas ACU/ACA de la app por los del Excel.${lost} ¿Continuar?`);
+    if (!ok) return;
+  }
   let next;
   try {
     next = await importWorkbook(await file.arrayBuffer());
